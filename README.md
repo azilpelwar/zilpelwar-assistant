@@ -4,7 +4,7 @@ Family assistant for documents (Paperless-ngx) and photos/videos (Immich), with 
 
 ## Stack
 
-- Next.js 14 (App Router)
+- Next.js 14 (App Router) — JavaScript / JSX
 - NextAuth (Google OAuth)
 - Anthropic Claude Haiku
 - SQLite (better-sqlite3)

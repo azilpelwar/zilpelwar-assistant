@@ -1,26 +1,22 @@
-import Database from 'better-sqlite3'
-import path from 'path'
-import fs from 'fs'
-
+import Database from "better-sqlite3";
+import path from "path";
+import fs from "fs";
 const DB_PATH =
-  process.env.DATABASE_PATH || path.join(process.cwd(), 'data', 'chat.db')
-
-let db: Database.Database
-
+  process.env.DATABASE_PATH || path.join(process.cwd(), "data", "chat.db");
+let db;
 function getDb() {
   if (!db) {
-    const dbDir = path.dirname(DB_PATH)
+    const dbDir = path.dirname(DB_PATH);
     if (!fs.existsSync(dbDir)) {
-      fs.mkdirSync(dbDir, { recursive: true })
+      fs.mkdirSync(dbDir, { recursive: true });
     }
-    db = new Database(DB_PATH)
-    db.pragma('journal_mode = WAL')
-    db.pragma('foreign_keys = ON')
-    initSchema()
+    db = new Database(DB_PATH);
+    db.pragma("journal_mode = WAL");
+    db.pragma("foreign_keys = ON");
+    initSchema();
   }
-  return db
+  return db;
 }
-
 function initSchema() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS conversations (
@@ -42,7 +38,6 @@ function initSchema() {
 
     CREATE INDEX IF NOT EXISTS idx_conversations_user ON conversations(user_email, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, created_at ASC);
-  `)
+  `);
 }
-
-export { getDb }
+export { getDb };
