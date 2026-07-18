@@ -1,0 +1,25 @@
+services:
+  chat:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      - chat-data:/data
+    environment:
+      - NODE_ENV=production
+      - DATABASE_PATH=/data/chat.db
+    networks:
+      - paperless_default
+      - chat_default
+
+networks:
+  paperless_default:
+    external: true
+  chat_default:
+    driver: bridge
+
+volumes:
+  chat-data:

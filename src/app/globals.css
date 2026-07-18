@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-inter: 'Inter', system-ui, sans-serif;
+  --surface: 248 250 252;
+  --surface-1: 241 245 249;
+  --surface-2: 226 232 240;
+  --surface-3: 203 213 225;
+  --surface-4: 148 163 184;
+  --foreground: 15 23 42;
+  --muted: 100 116 139;
+  --accent: 161 98 7;
+  --accent-dim: 146 64 14;
+  --accent-bright: 180 83 9;
+}
+
+.dark {
+  --surface: 15 15 15;
+  --surface-1: 23 23 23;
+  --surface-2: 31 31 31;
+  --surface-3: 39 39 39;
+  --surface-4: 48 48 48;
+  --foreground: 232 232 232;
+  --muted: 107 107 107;
+  --accent: 232 213 183;
+  --accent-dim: 196 169 125;
+  --accent-bright: 245 230 204;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: rgb(var(--surface));
+  color: rgb(var(--foreground));
+  font-family: var(--font-inter);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--surface-4));
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--surface-3));
+}
+
+/* Selection */
+::selection {
+  background: rgb(var(--accent) / 0.2);
+  color: rgb(var(--accent));
+}
+
+/* Prose for assistant messages */
+.prose-chat p {
+  margin: 0 0 0.75rem 0;
+}
+.prose-chat p:last-child {
+  margin-bottom: 0;
+}
+.prose-chat h3 {
+  margin: 0.85rem 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+}
+.prose-chat h3:first-child {
+  margin-top: 0;
+}
+.prose-chat ul, .prose-chat ol {
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.35rem;
+}
+.prose-chat ul {
+  list-style: disc;
+}
+.prose-chat ol {
+  list-style: decimal;
+}
+.prose-chat li {
+  margin: 0.35rem 0;
+  padding-left: 0.15rem;
+}
+.prose-chat li > ul,
+.prose-chat li > ol {
+  margin: 0.25rem 0 0.35rem;
+}
+.prose-chat strong {
+  color: rgb(var(--accent));
+  font-weight: 600;
+}
+.prose-chat em {
+  font-style: italic;
+}
+.prose-chat code {
+  background: rgb(var(--surface-3));
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  font-size: 0.875em;
+  font-family: monospace;
+}
+.prose-chat a {
+  color: rgb(var(--accent));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Typing dots */
+.typing-dot {
+  animation: pulseDot 1.4s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes pulseDot {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* Smooth text streaming */
+.stream-text {
+  animation: fadeIn 0.1s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
