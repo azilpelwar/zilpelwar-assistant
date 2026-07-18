@@ -1,4 +1,4 @@
-# Zilpelwar Vault & Photos
+# Zilpelwar Assistant
 
 Family assistant for documents (Paperless-ngx) and photos/videos (Immich), with Google sign-in and Claude-powered chat.
 

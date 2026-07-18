@@ -1051,7 +1051,7 @@ export function ChatLayout({ user }) {
             <BrandMark size="sm" />
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground truncate leading-tight">
-                Vault & Photos
+                Assistant
               </p>
               <p className="text-[10px] text-muted truncate leading-tight">
                 Docs · albums · memories
@@ -1147,7 +1147,7 @@ export function ChatLayout({ user }) {
             <Menu size={18} className="text-muted" />
           </button>
           <span className="text-sm font-medium text-foreground">
-            Vault & Photos
+            Assistant
           </span>
           <button
             onClick={startNewChat}

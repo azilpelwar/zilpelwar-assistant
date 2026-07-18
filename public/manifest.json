@@ -1,6 +1,6 @@
 {
-  "name": "Zilpelwar Vault & Photos",
-  "short_name": "Vault",
+  "name": "Zilpelwar Assistant",
+  "short_name": "Assistant",
   "description": "Family documents and photo library assistant",
   "start_url": "/",
   "display": "standalone",

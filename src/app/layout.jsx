@@ -7,13 +7,13 @@ const inter = Inter({
   display: "swap",
 });
 export const metadata = {
-  title: "Zilpelwar Vault & Photos",
+  title: "Zilpelwar Assistant",
   description: "Family document vault and photo library assistant",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Vault & Photos",
+    title: "Assistant",
   },
   icons: {
     apple: "/icon-192.png",

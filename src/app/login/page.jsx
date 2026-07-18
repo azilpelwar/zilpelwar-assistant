@@ -49,7 +49,7 @@ export default function LoginPage() {
             </svg>
           </div>
           <h1 className="text-xl font-semibold text-foreground tracking-tight">
-            Zilpelwar Vault
+            Zilpelwar Assistant
           </h1>
           <p className="text-muted text-sm mt-1.5">Family document assistant</p>
         </div>
