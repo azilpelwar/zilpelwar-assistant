@@ -27,8 +27,15 @@ import {
   Calendar,
   Play,
   Sparkles,
+  Zap,
+  BrainCircuit,
 } from "lucide-react";
 const INLINE_MEDIA_LIMIT = 8;
+const INTELLIGENCE_STORAGE_KEY = "intelligence-level";
+const INTELLIGENCE_OPTIONS = [
+  { value: "fast", label: "Fast", icon: Zap },
+  { value: "smart", label: "Smart", icon: BrainCircuit },
+];
 const PHOTO_TAG_RE = /\[photo:([a-f0-9-]+)\]/gi;
 const DOC_OR_PHOTO_SPLIT_RE = /(\[doc:\d+\]|\[photo:[a-f0-9-]+\])/gi;
 function formatDuration(duration) {
@@ -366,6 +373,32 @@ function ThemeToggle() {
             aria-label={label}
           >
             <Icon size={14} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+function IntelligenceToggle({ value, onChange }) {
+  return (
+    <div className="flex items-center gap-1 rounded-lg border border-surface-3 bg-surface-1 p-1">
+      {INTELLIGENCE_OPTIONS.map(({ value: v, label, icon: Icon }) => {
+        const active = value === v;
+        return (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onChange(v)}
+            className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-xs transition-colors ${active ? "bg-surface-3 text-foreground" : "text-muted hover:bg-surface-2"}`}
+            title={
+              v === "fast"
+                ? "Fast — quick answers (Haiku)"
+                : "Smart — deeper reasoning, slower (Sonnet)"
+            }
+            aria-label={label}
+          >
+            <Icon size={13} />
+            <span className="hidden sm:inline">{label}</span>
           </button>
         );
       })}
@@ -862,9 +895,20 @@ export function ChatLayout({ user }) {
   const [previewDocId, setPreviewDocId] = useState(null);
   const [previewPhotos, setPreviewPhotos] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [intelligence, setIntelligence] = useState("fast");
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const username = user.name?.split(" ")[0] || "there";
+  useEffect(() => {
+    const stored = localStorage.getItem(INTELLIGENCE_STORAGE_KEY);
+    if (stored && INTELLIGENCE_OPTIONS.some((o) => o.value === stored)) {
+      setIntelligence(stored);
+    }
+  }, []);
+  const handleIntelligenceChange = (value) => {
+    setIntelligence(value);
+    localStorage.setItem(INTELLIGENCE_STORAGE_KEY, value);
+  };
   // Load conversations
   const loadConversations = useCallback(async () => {
     const res = await fetch("/api/conversations");
@@ -937,6 +981,7 @@ export function ChatLayout({ user }) {
           message: userMessage,
           conversationId: currentConvId,
           history,
+          intelligence,
         }),
       });
       if (!res.ok) throw new Error("Request failed");
@@ -1107,7 +1152,11 @@ export function ChatLayout({ user }) {
         </div>
 
         {/* User section */}
-        <div className="border-t border-surface-2 p-3">
+        <div className="border-t border-surface-2 p-3 space-y-2">
+          <IntelligenceToggle
+            value={intelligence}
+            onChange={handleIntelligenceChange}
+          />
           <div className="flex items-center gap-2.5">
             {user.image ? (
               <img src={user.image} alt="" className="w-7 h-7 rounded-full" />
@@ -1149,13 +1198,19 @@ export function ChatLayout({ user }) {
           <span className="text-sm font-medium text-foreground">
             Assistant
           </span>
-          <button
-            onClick={startNewChat}
-            className="ml-auto p-1.5 hover:bg-surface-2 rounded-lg transition-colors"
-          >
-            <Plus size={18} className="text-muted" />
-          </button>
-          <ThemeToggle />
+          <div className="ml-auto flex items-center gap-2">
+            <IntelligenceToggle
+              value={intelligence}
+              onChange={handleIntelligenceChange}
+            />
+            <button
+              onClick={startNewChat}
+              className="p-1.5 hover:bg-surface-2 rounded-lg transition-colors"
+            >
+              <Plus size={18} className="text-muted" />
+            </button>
+            <ThemeToggle />
+          </div>
         </div>
 
         {/* Messages */}

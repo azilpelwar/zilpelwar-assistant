@@ -16,6 +16,11 @@ import {
 import { getDb } from "@/lib/db";
 import { randomUUID } from "crypto";
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const INTELLIGENCE_LEVELS = {
+  fast: "claude-haiku-4-5",
+  smart: "claude-sonnet-5",
+};
+const DEFAULT_INTELLIGENCE = "fast";
 const SYSTEM_PROMPT = `You are a helpful family document vault assistant for the Zilpelwar family.
 You have access to their secure document vault containing passports, driving licences, health cards, SIN cards, PR cards, visas, vehicle documents, and more.
 You also have access to their photo library (Immich) with family pictures, memories, and events.
@@ -507,7 +512,11 @@ export async function POST(req) {
   if (!session?.user?.email) {
     return new Response("Unauthorized", { status: 401 });
   }
-  const { message, conversationId, history = [] } = await req.json();
+  const { message, conversationId, history = [], intelligence } =
+    await req.json();
+  const model = INTELLIGENCE_LEVELS[intelligence]
+    ? intelligence
+    : DEFAULT_INTELLIGENCE;
   const username = session.user.name?.split(" ")[0]?.toLowerCase() || "user";
   const email = session.user.email;
   // Get or create conversation
@@ -587,11 +596,11 @@ export async function POST(req) {
       // Send conversation ID, doc IDs, and photo IDs first
       controller.enqueue(
         encoder.encode(
-          `data: ${JSON.stringify({ type: "meta", conversationId: convId, docIds, photoIds })}\n\n`,
+          `data: ${JSON.stringify({ type: "meta", conversationId: convId, docIds, photoIds, intelligence: model })}\n\n`,
         ),
       );
       const anthropicStream = await anthropic.messages.stream({
-        model: "claude-haiku-4-5",
+        model: INTELLIGENCE_LEVELS[model],
         max_tokens: 800,
         system: SYSTEM_PROMPT,
         messages,
