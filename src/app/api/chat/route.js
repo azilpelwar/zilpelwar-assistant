@@ -41,9 +41,10 @@ Rules:
 - Never mention original file names (e.g. IMG_1234.HEIC)
 - For photo count questions, treat the provided totals as authoritative — do not invent or underestimate counts
 - Include several relevant [photo:ID] tags (photos and videos) so the gallery can display them
-- Album matches and semantic search results ARE valid even when EXIF city/country is missing — never claim photos are missing just because location metadata is blank
+- Album matches ARE valid even when EXIF city/country is missing — never claim photos are missing just because location metadata is blank
 - Prefer album counts when an album match is provided
-- When map/geo search totals are provided, those count GPS-tagged photos near that place — report them distinctly from album counts`;
+- When map/geo search totals are provided, those count GPS-tagged photos near that place — report them distinctly from album counts
+- Semantic/visual-similarity search results are labeled "(unconfirmed — visual similarity only)" in the context — these are a best-effort visual guess, NOT proof of location, album membership, or content. If a question asks about a specific place/trip and only unconfirmed semantic results exist (no album, no EXIF city, no geo-tagged matches), say so plainly (e.g. "I couldn't confirm any photos are actually from X — here are some visually similar photos instead") rather than presenting them as if they were confirmed`;
 async function classifyIntent(question) {
   const response = await anthropic.messages.create({
     model: "claude-haiku-4-5",
@@ -177,7 +178,13 @@ function matchPeopleInQuestion(question, people) {
 function matchCitiesInQuestion(question, cities) {
   const q = question.toLowerCase();
   return cities
-    .filter((city) => city.length >= 3 && q.includes(city.toLowerCase()))
+    .filter((city) => {
+      if (city.length < 3) return false;
+      const re = new RegExp(
+        `\\b${city.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+      );
+      return re.test(q);
+    })
     .sort((a, b) => b.length - a.length);
 }
 const ALBUM_STOP_WORDS = new Set([
@@ -206,11 +213,16 @@ function albumMatchScore(question, albumName) {
     .replace(/\s+/g, " ")
     .trim();
   if (!core) return 0;
-  if (q.includes(core)) return core.length + 100;
   const words = core
     .split(/\s+/)
     .filter((w) => w.length > 2 && !ALBUM_STOP_WORDS.has(w));
+  // Only significant (non-stop) words count for the substring shortcut —
+  // otherwise generic album names like "Photos from 2024" (core = "photos
+  // from") spuriously substring-match almost any question ("...photos
+  // from Punta Cana") since "photos" and "from" appear verbatim.
   if (words.length === 0) return 0;
+  const significant = words.join(" ");
+  if (q.includes(significant)) return significant.length + 100;
   const matched = words.filter((w) => q.includes(w));
   if (matched.length === 0) return 0;
   // Require all significant words for multi-word albums (e.g. punta + cana)
@@ -299,6 +311,7 @@ async function buildPhotoContext(question) {
     albums,
   );
   const summaryLines = [];
+  const semanticLines = [];
   const sampleAssets = [];
   const seenIds = new Set();
   const addSamples = (items) => {
@@ -311,6 +324,7 @@ async function buildPhotoContext(question) {
   };
   // Map / GPS search — Immich places + map markers within radius
   const geoSeen = new Set();
+  let anyGeoHit = false;
   for (const candidate of locationCandidates.slice(0, 4)) {
     const geo = await searchByMapLocation(candidate, {
       radiusKm: 50,
@@ -320,6 +334,7 @@ async function buildPhotoContext(question) {
     const placeKey = `${geo.place.name}|${geo.place.latitude}|${geo.place.longitude}`;
     if (geoSeen.has(placeKey)) continue;
     geoSeen.add(placeKey);
+    if (geo.total > 0) anyGeoHit = true;
     const region = [geo.place.admin1name, geo.place.admin2name]
       .filter(Boolean)
       .join(", ");
@@ -344,8 +359,8 @@ async function buildPhotoContext(question) {
         albumIds: [album.id],
         size: 20,
       });
-      summaryLines.push(
-        `Semantic beach/ocean matches inside album "${album.albumName}": ${beachHits.length} samples retrieved (not a full count)`,
+      semanticLines.push(
+        `Beach/ocean visual-similarity matches inside album "${album.albumName}": ${beachHits.length} samples (unconfirmed — visual similarity only, not a full count)`,
       );
       addSamples(beachHits);
       if (wantsVideos(question) || !wantsPhotosOnly(question)) {
@@ -434,12 +449,25 @@ async function buildPhotoContext(question) {
     albumIds: album ? [album.id] : undefined,
   });
   if (smart.length && !album) {
-    summaryLines.push(
-      `Semantic search for "${smartQuery}" returned ${smart.length} relevant assets (EXIF city may be blank — still treat as relevant)`,
+    semanticLines.push(
+      `Visual-similarity search for "${smartQuery}" returned ${smart.length} samples (unconfirmed — CLIP visual similarity only; does NOT confirm location, album, or exact content)`,
     );
   }
   addSamples(smart);
-  if (summaryLines.length === 0 && smart.length === 0) {
+  // If the question implied a specific place but nothing confirmed it (no geo
+  // hit, no album, no EXIF city match), say so explicitly instead of quietly
+  // handing the model unscoped semantic results as if they answered the
+  // location question.
+  if (locationCandidates.length > 0 && !anyGeoHit && !album && !city) {
+    summaryLines.push(
+      `No confirmed matches (geo-tagged, album, or EXIF city) found for: ${locationCandidates.slice(0, 4).join(", ")}. Any results below are visual-similarity guesses only, not confirmed to be from that place.`,
+    );
+  }
+  if (
+    summaryLines.length === 0 &&
+    semanticLines.length === 0 &&
+    smart.length === 0
+  ) {
     return { context: "No relevant photos found.", photoIds: [] };
   }
   const enriched = await enrichAssets(sampleAssets, 12);
@@ -450,7 +478,12 @@ async function buildPhotoContext(question) {
   const parts = [];
   if (summaryLines.length) {
     parts.push(
-      `Photo search results (authoritative):\n${summaryLines.join("\n")}`,
+      `Photo search results (confirmed):\n${summaryLines.join("\n")}`,
+    );
+  }
+  if (semanticLines.length) {
+    parts.push(
+      `Visual-similarity search results (unconfirmed):\n${semanticLines.join("\n")}`,
     );
   }
   if (album) {
