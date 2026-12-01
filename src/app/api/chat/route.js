@@ -21,16 +21,34 @@ const INTELLIGENCE_LEVELS = {
   smart: "claude-sonnet-5",
 };
 const DEFAULT_INTELLIGENCE = "fast";
-const SYSTEM_PROMPT = `You are a helpful family document vault assistant for the Zilpelwar family.
-You have access to their secure document vault containing passports, driving licences, health cards, SIN cards, PR cards, visas, vehicle documents, and more.
+// Vault-specific context lives in env so the repo stays generic.
+const FAMILY_NAME = process.env.FAMILY_NAME || "the family";
+const VAULT_CONTENTS =
+  process.env.VAULT_CONTENTS ||
+  "identity documents, licences, health cards, vehicle documents, and other household paperwork";
+const ABBREVIATIONS =
+  process.env.VAULT_ABBREVIATIONS || "DL = Driving Licence, DOB = Date of Birth";
+function parsePeopleAliases() {
+  try {
+    const parsed = JSON.parse(process.env.PEOPLE_ALIASES || "{}");
+    const out = {};
+    for (const [name, list] of Object.entries(parsed)) {
+      if (Array.isArray(list)) {
+        out[name.trim().toLowerCase()] = list.map((a) => String(a).toLowerCase());
+      }
+    }
+    return out;
+  } catch {
+    console.warn("PEOPLE_ALIASES is not valid JSON; ignoring");
+    return {};
+  }
+}
+const PEOPLE_ALIASES = parsePeopleAliases();
+const SYSTEM_PROMPT = `You are a helpful family document vault assistant for ${FAMILY_NAME}.
+You have access to their secure document vault containing ${VAULT_CONTENTS}.
 You also have access to their photo library (Immich) with family pictures, memories, and events.
 
-Common abbreviations:
-- PR = PR card (Permanent Residency)
-- DL = Driving Licence  
-- SIN = Social Insurance Number card
-- OHIP = Ontario Health card
-- DOB = Date of Birth
+Common abbreviations: ${ABBREVIATIONS}
 
 Rules:
 - Answer based ONLY on documents and photos provided
@@ -100,7 +118,7 @@ The person asking is: ${username}
 When they say "my" or "I need", they mean documents belonging to ${username}.
 Prioritise ${username}'s documents unless they ask about someone else.
 
-Common abbreviations: PR = PR card, DL = Driving Licence, SIN = SIN card, OHIP = Health Card
+Common abbreviations: ${ABBREVIATIONS}
 
 Recent conversation:
 ${historyText || "None"}
@@ -147,7 +165,7 @@ function matchPeopleInQuestion(question, people) {
   const q = question.toLowerCase();
   const matched = [];
   const seen = new Set();
-  // Longer names first so "Anuja Kaku" wins over partials
+  // Longer names first so "Jane Smith" wins over "Jane"
   const sorted = [...people].sort((a, b) => b.name.length - a.name.length);
   for (const person of sorted) {
     const name = person.name.trim();
@@ -161,11 +179,8 @@ function matchPeopleInQuestion(question, people) {
       matched.push(person);
     }
   }
-  // Common nicknames / possessives in this family vault
-  const aliases = {
-    ankur: ["ankur"],
-    aishwarya: ["aishwarya", "aish", "aishu"],
-  };
+  // Nicknames come from PEOPLE_ALIASES env (JSON: name -> [aliases])
+  const aliases = PEOPLE_ALIASES;
   for (const person of people) {
     const key = person.name.trim().toLowerCase();
     const aliasList = aliases[key];
